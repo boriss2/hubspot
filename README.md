@@ -4,25 +4,20 @@ A typed .NET client for the HubSpot CRM API. The low-level HTTP clients are
 generated from HubSpot's public OpenAPI specs via [NSwag](https://github.com/RicoSuter/NSwag);
 `HubSpot.Client` wraps them with authentication, dependency injection, retry/
 resilience, cursor-based pagination, webhook signature validation, and a
-facade so consumers never have to touch the generated namespaces directly.
-
-## Repository layout
+facade over the most commonly used clients (notes, contacts, companies,
+deals, associations).
 
 ```
 HubSpot.sln
-apispecs.json              HubSpot's full API catalog (name/group/version -> OpenAPI spec URL)
-gen-hubspot.sh              downloads specs + runs NSwag to (re)generate the clients
-Specs/                      downloaded OpenAPI specs, one per API group/name
-src/HubSpot.Client/
-  Generated/                 NSwag output - build artifact, never hand-edited
-  Auth/                       ITokenProvider, StaticTokenProvider, OAuthTokenProvider, HubSpotAuthHandler
-  DependencyInjection/         HubSpotOptions, AddHubSpot
-  Paging/                      AsyncPager - generic cursor-paging IAsyncEnumerable helper
-  Webhooks/                    HubSpotWebhookValidator - v3 signature validation
-  HubSpotClient.cs, CrmFacade.cs, *Facade.cs, HubSpotException.cs
-tests/HubSpot.Client.Tests/   xUnit tests, no live HubSpot calls
-samples/HubSpot.Sample/        console app listing the first 10 contacts
+apispecs.json / Specs/ / gen-hubspot.sh   the NSwag generation pipeline
+src/HubSpot.Client/                        the library (Generated/ + hand-written Auth, DI, Paging, Webhooks, facade)
+tests/HubSpot.Client.Tests/                 xUnit tests, no live HubSpot calls
+samples/HubSpot.Sample/                      console app listing the first 10 contacts
 ```
+
+See [`CLAUDE.md`](CLAUDE.md) for the detailed breakdown of the generation
+pipeline, the NSwag fixes it depends on, and the full solution layout — this
+file stays intentionally short to avoid drifting out of sync with it.
 
 ## Getting started
 
@@ -44,9 +39,14 @@ await foreach (var contact in hubSpot.Crm.Contacts.ListAllAsync())
     Console.WriteLine(contact.Id);
 ```
 
-`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Owners,Properties}`
-and `HubSpotClient.Oauth` cover the generated clients — the `HubSpot.CRM.*`/
-`HubSpot.Auth.Oauth` namespaces underneath are implementation detail.
+`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations}` are full
+wrappers (cursor paging + a unified `HubSpotException`) that hide the
+generated `HubSpot.CRM.*` namespaces. `Crm.Owners`, `Crm.Properties`, and
+`Oauth` are thin pass-throughs typed directly as the generated
+`ICrmOwnersClient`/`IPropertiesClient`/`IOauthClient` interfaces — using
+those three still means referencing their `HubSpot.CRM.CrmOwners` /
+`HubSpot.CRM.Properties` / `HubSpot.Auth.Oauth` namespaces for types like
+their request/response DTOs or `ApiException`.
 
 ## Regenerating the clients
 
@@ -55,23 +55,10 @@ and `HubSpotClient.Oauth` cover the generated clients — the `HubSpot.CRM.*`/
 VERSION=2026-09 ./gen-hubspot.sh apispecs.json # pin a different HubSpot API version
 ```
 
-`gen-hubspot.sh` downloads each API listed in its `WANT` array into `Specs/`,
-sanitizes a HubSpot spec quirk (see below), and runs `nswag openapi2csclient`
-to emit `src/HubSpot.Client/Generated/<Group>.<Name>.cs`. **Never hand-edit
-files under `Generated/`** — if a generated file won't compile, fix the NSwag
-flags (or the spec-preprocessing step) in `gen-hubspot.sh` and regenerate.
-
-Two non-obvious fixes are already baked into the script:
-
-- `/operationGenerationMode:SingleClientFromOperationId` — NSwag's default
-  mode splits each spec into multiple class fragments that all share the same
-  forced class name, which fails to compile (`CS0102`, duplicate
-  fields/constructor) once more than one fragment is in the same project.
-- An inline `jq` step that strips `{`/`}` from every `operationId` before
-  nswag sees it — HubSpot's specs embed version-aliased path templates
-  directly into `operationId` (including the literal `{param}` braces), and
-  `SingleClientFromOperationId` uses `operationId` verbatim as the C# method
-  name, so the braces would otherwise produce invalid identifiers.
+**Never hand-edit files under `src/HubSpot.Client/Generated/`** — if a
+generated file won't compile, fix the NSwag flags (or the spec-preprocessing
+step) in `gen-hubspot.sh` and regenerate. See `CLAUDE.md` for why two
+non-default NSwag settings are required here.
 
 ## Packaging
 
