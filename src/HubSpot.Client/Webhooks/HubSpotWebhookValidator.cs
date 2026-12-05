@@ -27,6 +27,18 @@ public static class HubSpotWebhookValidator
         string timestampHeader,
         TimeProvider? timeProvider = null)
     {
+        // clientSecret is app configuration, not request input — a missing secret is a
+        // deployment misconfiguration that should fail loudly, not be silently treated
+        // as "reject all requests" (which would look identical to a working validator
+        // under attack) or, worse, used as-is to compute a publicly-guessable HMAC.
+        if (string.IsNullOrEmpty(clientSecret))
+            throw new ArgumentException("Client secret must not be null or empty.", nameof(clientSecret));
+
+        // signatureHeader/timestampHeader come from the incoming (untrusted) request and
+        // may be absent entirely — treat that the same as any other malformed input.
+        if (string.IsNullOrEmpty(signatureHeader) || string.IsNullOrEmpty(timestampHeader))
+            return false;
+
         if (!long.TryParse(timestampHeader, out var timestampMs))
             return false;
 

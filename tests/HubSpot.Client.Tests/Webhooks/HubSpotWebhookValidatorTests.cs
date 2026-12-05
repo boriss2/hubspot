@@ -94,4 +94,38 @@ public class HubSpotWebhookValidatorTests
 
         Assert.False(result);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void IsValid_MissingClientSecret_Throws(string? clientSecret)
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var (signature, timestamp) = Sign(ClientSecret, Method, Uri, Body, time.GetUtcNow());
+
+        Assert.Throws<ArgumentException>(() =>
+            HubSpotWebhookValidator.IsValid(clientSecret!, Method, Uri, Body, signature, timestamp, time));
+    }
+
+    [Fact]
+    public void IsValid_MissingSignatureHeader_ReturnsFalseNotThrows()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var (_, timestamp) = Sign(ClientSecret, Method, Uri, Body, time.GetUtcNow());
+
+        var result = HubSpotWebhookValidator.IsValid(ClientSecret, Method, Uri, Body, null!, timestamp, time);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_MissingTimestampHeader_ReturnsFalseNotThrows()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var (signature, _) = Sign(ClientSecret, Method, Uri, Body, time.GetUtcNow());
+
+        var result = HubSpotWebhookValidator.IsValid(ClientSecret, Method, Uri, Body, signature, null!, time);
+
+        Assert.False(result);
+    }
 }
