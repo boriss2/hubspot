@@ -30,7 +30,19 @@ public static class HubSpotWebhookValidator
         if (!long.TryParse(timestampHeader, out var timestampMs))
             return false;
 
-        var requestTime = DateTimeOffset.FromUnixTimeMilliseconds(timestampMs);
+        DateTimeOffset requestTime;
+        try
+        {
+            requestTime = DateTimeOffset.FromUnixTimeMilliseconds(timestampMs);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // timestampHeader parsed as a long but is outside the representable
+            // DateTimeOffset range (e.g. a crafted/attacker-controlled header) —
+            // treat it the same as any other malformed timestamp.
+            return false;
+        }
+
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         if (now - requestTime > MaxRequestAge)
             return false;

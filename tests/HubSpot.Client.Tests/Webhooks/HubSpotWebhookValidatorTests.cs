@@ -81,4 +81,17 @@ public class HubSpotWebhookValidatorTests
 
         Assert.False(result);
     }
+
+    [Fact]
+    public void IsValid_OutOfRangeTimestamp_ReturnsFalseNotThrows()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+
+        // A syntactically valid long that's outside the range DateTimeOffset can
+        // represent — must be rejected cleanly, not throw ArgumentOutOfRangeException.
+        var result = HubSpotWebhookValidator.IsValid(
+            ClientSecret, Method, Uri, Body, "irrelevant-signature", long.MaxValue.ToString(), time);
+
+        Assert.False(result);
+    }
 }

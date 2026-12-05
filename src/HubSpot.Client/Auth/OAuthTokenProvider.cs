@@ -60,9 +60,21 @@ public sealed class OAuthTokenProvider : ITokenProvider
                 Client_secret = _clientSecret,
                 Refresh_token = _refreshToken,
             };
-            var response = await _oauthClient
-                .Post_oauth_202603_token__oauth_v3_tokenAsync(body, cancellationToken)
-                .ConfigureAwait(false);
+            AccessTokenResponse response;
+            try
+            {
+                response = await _oauthClient
+                    .Post_oauth_202603_token__oauth_v3_tokenAsync(body, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (ApiException ex)
+            {
+                // Runs underneath every typed client call via HubSpotAuthHandler, so a
+                // refresh failure here must surface as the same exception type callers
+                // are told to expect from any HubSpot.Client call, not this group's own
+                // HubSpot.Auth.Oauth.ApiException.
+                throw new HubSpotException(ex.Message, ex.StatusCode, ex.Response, ex);
+            }
 
             _accessToken = response.Access_token;
             _refreshToken = response.Refresh_token;

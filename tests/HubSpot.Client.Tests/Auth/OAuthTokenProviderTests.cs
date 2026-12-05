@@ -72,4 +72,21 @@ public class OAuthTokenProviderTests
         Assert.All(results, token => Assert.Equal("access-2", token));
         Assert.Equal(1, oauthClient.RefreshCallCount);
     }
+
+    [Fact]
+    public async Task GetAccessTokenAsync_RefreshFails_ThrowsHubSpotExceptionNotRawApiException()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var oauthClient = new FakeOauthClient(_ => throw new ApiException(
+            "invalid_grant", 400, "{\"message\":\"invalid_grant\"}",
+            new Dictionary<string, IEnumerable<string>>(), null));
+        var provider = new OAuthTokenProvider(
+            oauthClient, "client-id", "client-secret", "access-1", "refresh-1",
+            time.GetUtcNow() - TimeSpan.FromSeconds(1), time);
+
+        var ex = await Assert.ThrowsAsync<HubSpotException>(
+            () => provider.GetAccessTokenAsync(CancellationToken.None));
+
+        Assert.Equal(400, ex.StatusCode);
+    }
 }
