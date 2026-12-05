@@ -1,0 +1,46 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace HubSpot.Client.Webhooks;
+
+/// <summary>
+/// Validates HubSpot's v3 webhook request signature: an HMAC-SHA256 digest of
+/// <c>method + uri + body + timestamp</c>, keyed by the app's client secret, sent
+/// as the base64-encoded <c>X-HubSpot-Signature-v3</c> header alongside a
+/// millisecond-epoch <c>X-HubSpot-Request-Timestamp</c> header.
+/// </summary>
+public static class HubSpotWebhookValidator
+{
+    private static readonly TimeSpan MaxRequestAge = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Returns <c>true</c> only if <paramref name="signatureHeader"/> matches the
+    /// expected HMAC for the given request, and <paramref name="timestampHeader"/>
+    /// is no more than 5 minutes old relative to <paramref name="timeProvider"/>.
+    /// </summary>
+    public static bool IsValid(
+        string clientSecret,
+        string httpMethod,
+        string requestUri,
+        string requestBody,
+        string signatureHeader,
+        string timestampHeader,
+        TimeProvider? timeProvider = null)
+    {
+        if (!long.TryParse(timestampHeader, out var timestampMs))
+            return false;
+
+        var requestTime = DateTimeOffset.FromUnixTimeMilliseconds(timestampMs);
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
+        if (now - requestTime > MaxRequestAge)
+            return false;
+
+        var toSign = httpMethod + requestUri + requestBody + timestampHeader;
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(clientSecret));
+        var expectedSignature = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(toSign)));
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expectedSignature),
+            Encoding.UTF8.GetBytes(signatureHeader));
+    }
+}
