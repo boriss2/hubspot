@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore HubSpot.sln
+
+      - name: Build
+        run: dotnet build HubSpot.sln --configuration Release --no-restore
+
+      - name: Check for vulnerable dependencies
+        run: |
+          output=$(dotnet list HubSpot.sln package --vulnerable --include-transitive)
+          echo "$output"
+          if echo "$output" | grep -q "has the following vulnerable packages"; then
+            echo "::error::Vulnerable package(s) detected — see output above."
+            exit 1
+          fi
+
+      # Unit tests always run. Integration tests (tests/HubSpot.Client.IntegrationTests)
+      # use [SkippableFact] and report as skipped, not failed, whenever HUBSPOT_TOKEN
+      # isn't set — so this step is safe on forked PRs without access to the secret.
+      - name: Test
+        run: dotnet test HubSpot.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+        env:
+          HUBSPOT_TOKEN: ${{ secrets.HUBSPOT_TOKEN }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/test-results.trx"
+          retention-days: 14
+
+      - name: Pack
+        run: dotnet pack src/HubSpot.Client/HubSpot.Client.csproj --configuration Release --no-build --output ./nupkg
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: ./nupkg/*
+          retention-days: 14

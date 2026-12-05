@@ -8,8 +8,6 @@ using HubSpot.CRM.Deals;
 using HubSpot.CRM.Notes;
 using HubSpot.CRM.Properties;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http.Resilience;
-using Polly.Retry;
 
 namespace HubSpot.Client.DependencyInjection;
 
@@ -37,22 +35,13 @@ public static class ServiceCollectionExtensions
             options.TokenProvider ?? new StaticTokenProvider(options.AccessToken!));
         services.AddTransient<HubSpotAuthHandler>();
 
-        void ConfigureResilience(HttpStandardResilienceOptions resilience)
-        {
-            resilience.Retry.DelayGenerator = args =>
-            {
-                var retryAfter = args.Outcome.Result?.Headers.RetryAfter?.Delta;
-                return ValueTask.FromResult(retryAfter);
-            };
-        }
-
         void AddTypedClient<TInterface, TImplementation>()
             where TInterface : class
             where TImplementation : class, TInterface
         {
             services.AddHttpClient<TInterface, TImplementation>(client => client.BaseAddress = options.BaseUrl)
                 .AddHttpMessageHandler<HubSpotAuthHandler>()
-                .AddStandardResilienceHandler(ConfigureResilience);
+                .AddStandardResilienceHandler(HubSpotResilienceOptions.Configure);
         }
 
         AddTypedClient<INotesClient, NotesClient>();

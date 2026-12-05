@@ -24,9 +24,12 @@ dotnet test tests/HubSpot.Client.Tests --filter "FullyQualifiedName~OAuthTokenPr
 
 # Run the sample (needs a real HubSpot private-app token)
 HUBSPOT_TOKEN=<token> dotnet run --project samples/HubSpot.Sample
+
+# Run integration tests against a real HubSpot account (skip cleanly without a token)
+HUBSPOT_TOKEN=<token> dotnet test tests/HubSpot.Client.IntegrationTests
 ```
 
-`VERSION` controls which HubSpot API version is pulled for each API (default `2026-03`; other options seen in `apispecs.json` include `3`, `2025-09`, `2027-03-beta`). "Done" bar for this repo: `dotnet build`/`dotnet test` pass with **zero warnings outside `Generated/`**, and `dotnet pack` produces a `.nupkg`. A root `global.json` pins the SDK to `8.0.409` since this machine has SDKs ranging from 6.x through 11.x installed — the library deliberately targets `net8.0` only.
+`VERSION` controls which HubSpot API version is pulled for each API (default `2026-03`; other options seen in `apispecs.json` include `3`, `2025-09`, `2027-03-beta`). "Done" bar for this repo: `dotnet build`/`dotnet test` pass with **zero warnings outside `Generated/`**, and `dotnet pack` produces a `.nupkg`. `src/HubSpot.Client` multi-targets `net8.0;net10.0;net11.0` (test/sample projects stay single-targeted `net8.0` and consume the matching slice via normal MSBuild TFM resolution). A root `global.json` pins the SDK to `11.0.100` — needed since building `net10.0`/`net11.0` outputs requires an SDK new enough to recognize those TFMs; this machine has SDKs ranging from 6.x through 11.x installed.
 
 ## Solution layout
 
@@ -39,7 +42,8 @@ src/HubSpot.Client/HubSpot.Client.csproj   net8.0, nullable, LangVersion latest,
   Paging/                AsyncPager (generic cursor-paging IAsyncEnumerable helper)
   Webhooks/              HubSpotWebhookValidator (v3 signature check)
   HubSpotClient.cs, CrmFacade.cs, *Facade.cs, HubSpotException.cs   the facade layer
-tests/HubSpot.Client.Tests/      xUnit; FakeHttpMessageHandler/FakeOauthClient/FakeTimeProvider under TestInfrastructure/
+tests/HubSpot.Client.Tests/      xUnit; FakeHttpMessageHandler/FakeOauthClient/FakeTimeProvider under TestInfrastructure/; no live calls
+tests/HubSpot.Client.IntegrationTests/   xUnit + Xunit.SkippableFact; hits the real HubSpot API via HUBSPOT_TOKEN, [SkippableFact] + HubSpotIntegrationFixture.SkipIfNoToken() so the suite is a no-op (not a failure) without a token
 samples/HubSpot.Sample/           console app; lists first 10 contacts using HUBSPOT_TOKEN
 ```
 

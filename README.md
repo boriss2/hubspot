@@ -1,5 +1,7 @@
 # HubSpot.Client
 
+[![CI](https://github.com/boriss2/hubspot/actions/workflows/ci.yml/badge.svg)](https://github.com/boriss2/hubspot/actions/workflows/ci.yml)
+
 A typed .NET client for the HubSpot CRM API. The low-level HTTP clients are
 generated from HubSpot's public OpenAPI specs via [NSwag](https://github.com/RicoSuter/NSwag);
 `HubSpot.Client` wraps them with authentication, dependency injection, retry/
@@ -12,6 +14,7 @@ HubSpot.sln
 apispecs.json / Specs/ / gen-hubspot.sh   the NSwag generation pipeline
 src/HubSpot.Client/                        the library (Generated/ + hand-written Auth, DI, Paging, Webhooks, facade)
 tests/HubSpot.Client.Tests/                 xUnit tests, no live HubSpot calls
+tests/HubSpot.Client.IntegrationTests/        opt-in tests against a real HubSpot account (see below)
 samples/HubSpot.Sample/                      console app listing the first 10 contacts
 ```
 
@@ -48,6 +51,20 @@ those three still means referencing their `HubSpot.CRM.CrmOwners` /
 `HubSpot.CRM.Properties` / `HubSpot.Auth.Oauth` namespaces for types like
 their request/response DTOs or `ApiException`.
 
+## Integration tests
+
+`tests/HubSpot.Client.IntegrationTests` makes real calls against a HubSpot
+account — point it at a free [HubSpot developer test
+account](https://developers.hubspot.com), never production data:
+
+```bash
+HUBSPOT_TOKEN=<a-private-app-token> dotnet test tests/HubSpot.Client.IntegrationTests
+```
+
+Every test calls `Skip.IfNot(HasToken, ...)` first, so without `HUBSPOT_TOKEN`
+set the whole suite reports as **skipped**, not failed — it's always safe to
+run `dotnet test HubSpot.sln` with no token configured.
+
 ## Regenerating the clients
 
 ```bash
@@ -72,7 +89,7 @@ package-level README that ships inside the `.nupkg`.
 
 ## Notes
 
-- Targets `net8.0` only (not multi-targeted to `net10.0`) — adjust
-  `<TargetFramework>` in `src/HubSpot.Client/HubSpot.Client.csproj` if/when a
-  newer .NET SDK is available.
-- `global.json` pins the SDK to `8.0.409` for reproducible builds.
+- `src/HubSpot.Client` multi-targets `net8.0;net10.0;net11.0`. Test/sample
+  projects stay single-targeted at `net8.0` and consume the matching slice.
+- `global.json` pins the SDK to `11.0.100` — required to build `net10.0`/
+  `net11.0` outputs; an older SDK won't recognize those TFMs.
