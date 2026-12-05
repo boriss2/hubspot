@@ -8,7 +8,7 @@ namespace HubSpot.Client.Auth;
 /// <see cref="ClockSkewBuffer"/> of expiring. Concurrent callers during an
 /// in-flight refresh all await the same refresh instead of triggering their own.
 /// </summary>
-public sealed class OAuthTokenProvider : ITokenProvider
+public sealed class OAuthTokenProvider : ITokenProvider, IDisposable
 {
     private static readonly TimeSpan ClockSkewBuffer = TimeSpan.FromSeconds(60);
 
@@ -18,9 +18,12 @@ public sealed class OAuthTokenProvider : ITokenProvider
     private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
-    private string _accessToken;
-    private string _refreshToken;
-    private DateTimeOffset _expiresAt;
+    // The access/refresh token and their expiry are read on the fast path without
+    // holding _refreshLock, so they're bundled into one immutable snapshot and
+    // swapped via a single Volatile reference read/write rather than three
+    // separate field reads/writes — a reader always sees either the fully-old or
+    // fully-new state, never a torn mix of old-token/new-expiry.
+    private TokenState _state;
 
     /// <summary>Creates a provider seeded with an already-issued access/refresh token pair.</summary>
     public OAuthTokenProvider(
@@ -35,30 +38,30 @@ public sealed class OAuthTokenProvider : ITokenProvider
         _oauthClient = oauthClient;
         _clientId = clientId;
         _clientSecret = clientSecret;
-        _accessToken = accessToken;
-        _refreshToken = refreshToken;
-        _expiresAt = expiresAt;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _state = new TokenState(accessToken, refreshToken, expiresAt);
     }
 
     /// <inheritdoc/>
     public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken)
     {
-        if (_timeProvider.GetUtcNow() + ClockSkewBuffer < _expiresAt)
-            return _accessToken;
+        var state = Volatile.Read(ref _state);
+        if (_timeProvider.GetUtcNow() + ClockSkewBuffer < state.ExpiresAt)
+            return state.AccessToken;
 
         await _refreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_timeProvider.GetUtcNow() + ClockSkewBuffer < _expiresAt)
-                return _accessToken;
+            state = Volatile.Read(ref _state);
+            if (_timeProvider.GetUtcNow() + ClockSkewBuffer < state.ExpiresAt)
+                return state.AccessToken;
 
             var body = new Body
             {
                 Grant_type = BodyGrant_type.Refresh_token,
                 Client_id = _clientId,
                 Client_secret = _clientSecret,
-                Refresh_token = _refreshToken,
+                Refresh_token = state.RefreshToken,
             };
             AccessTokenResponse response;
             try
@@ -76,14 +79,21 @@ public sealed class OAuthTokenProvider : ITokenProvider
                 throw new HubSpotException(ex.Message, ex.StatusCode, ex.Response, ex);
             }
 
-            _accessToken = response.Access_token;
-            _refreshToken = response.Refresh_token;
-            _expiresAt = _timeProvider.GetUtcNow() + TimeSpan.FromSeconds(response.Expires_in);
-            return _accessToken;
+            var newState = new TokenState(
+                response.Access_token,
+                response.Refresh_token,
+                _timeProvider.GetUtcNow() + TimeSpan.FromSeconds(response.Expires_in));
+            Volatile.Write(ref _state, newState);
+            return newState.AccessToken;
         }
         finally
         {
             _refreshLock.Release();
         }
     }
+
+    /// <inheritdoc/>
+    public void Dispose() => _refreshLock.Dispose();
+
+    private sealed record TokenState(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAt);
 }
