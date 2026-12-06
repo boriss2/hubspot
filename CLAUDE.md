@@ -9,7 +9,7 @@ A .NET solution providing a typed HubSpot CRM API client. The low-level HTTP cli
 ## Commands
 
 ```bash
-# Regenerate the NSwag clients (downloads fresh specs, regenerates all 8)
+# Regenerate the NSwag clients (downloads fresh specs, regenerates all 16)
 ./gen-hubspot.sh
 # Regenerate against a specific catalog file or API version
 VERSION=2026-09 ./gen-hubspot.sh apispecs.json
@@ -51,7 +51,7 @@ samples/HubSpot.Sample/           console app; lists first 10 contacts using HUB
 
 1. **`apispecs.json`** — a snapshot of HubSpot's full API catalog (`results[]`, each with a `name`, `group`, and `versions[]`, each carrying an `openApi` URL). Re-fetch manually to pick up new/renamed HubSpot APIs; the script doesn't refresh it itself.
 2. For each API listed in the `WANT` array, downloads the spec into `Specs/<Group>.<Name>.json`, **sanitizes `operationId`** (see below), then runs `nswag openapi2csclient` to emit `src/HubSpot.Client/Generated/<Group>.<Name>.cs`.
-3. Currently generates 8 clients: `Notes`, `Contacts`, `Companies`, `Deals`, `Associations`, `Crm Owners` (→ `CrmOwners`), `Properties` (all group `CRM`), and `Oauth` (group `Auth`).
+3. Currently generates 16 clients: `Notes`, `Contacts`, `Companies`, `Deals`, `Associations`, `Crm Owners` (→ `CrmOwners`), `Properties`, `Tickets`, `Products`, `Line Items` (→ `LineItems`), `Quotes`, `Calls`, `Emails`, `Meetings`, `Tasks` (all group `CRM`), and `Oauth` (group `Auth`). The catalog select is scoped to `group == "CRM" or group == "Auth"` — several names in `WANT` (e.g. `Meetings`) also exist under other groups (`Scheduler`), and without the group guard the jq select would match both.
 4. **`Generated/`** is pure build output under `src/HubSpot.Client/` — never hand-edit it. If a generated file won't compile, fix the NSwag flags (or the spec-preprocessing `jq` step) in `gen-hubspot.sh` and regenerate.
 
 ### Two non-obvious fixes already baked into the script — don't regress them
@@ -70,7 +70,7 @@ samples/HubSpot.Sample/           console app; lists first 10 contacts using HUB
 
 ## Facade shape
 
-`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations}` are "thick" wrappers (cursor paging via `AsyncPager` + exception translation); `.Crm.Owners`/`.Crm.Properties` are thin pass-throughs to the generated interface (no pagination need for Properties, not worth a bespoke wrapper for Owners' one paginated method). `HubSpotClient.Oauth` is top-level, not nested under `.Crm` — it's a bootstrap concern, not a CRM resource.
+`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Tickets,Products,LineItems,Quotes,Calls,Emails,Meetings,Tasks}` are "thick" wrappers (cursor paging via `AsyncPager` + exception translation — all 13 share the identical `Get..._getPageAsync(after, archived, associations, limit, properties, propertiesWithHistory, ct)` → `CollectionResponseSimplePublicObjectWithAssociationsForwardPaging` shape); `.Crm.Owners`/`.Crm.Properties` are thin pass-throughs to the generated interface (no pagination need for Properties, not worth a bespoke wrapper for Owners' one paginated method). `HubSpotClient.Oauth` is top-level, not nested under `.Crm` — it's a bootstrap concern, not a CRM resource.
 
 ## Adding a new HubSpot API to the pipeline
 

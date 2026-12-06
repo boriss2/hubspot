@@ -3,13 +3,13 @@ set -euo pipefail
 
 CATALOG="${1:-apispecs.json}"
 VERSION="${VERSION:-2026-03}"   # or 2026-09, or 3
-WANT='["Notes","Contacts","Companies","Deals","Associations","Crm Owners","Properties","Oauth"]'
+WANT='["Notes","Contacts","Companies","Deals","Associations","Crm Owners","Properties","Oauth","Tickets","Products","Line Items","Quotes","Calls","Emails","Meetings","Tasks"]'
 
 mkdir -p Specs src/HubSpot.Client/Generated
 
 jq -r --arg v "$VERSION" --argjson want "$WANT" '
   .results[]
-  | select(.name as $n | $want | index($n))
+  | select((.group == "CRM" or .group == "Auth") and (.name as $n | $want | index($n)))
   | . as $api
   | ($api.versions[] | select(.version == $v) | .openApi) as $url
   | [($api.group | gsub("[^A-Za-z0-9]"; "")),

@@ -1,12 +1,20 @@
 using HubSpot.Auth.Oauth;
 using HubSpot.Client.Auth;
 using HubSpot.CRM.Associations;
+using HubSpot.CRM.Calls;
 using HubSpot.CRM.Companies;
 using HubSpot.CRM.Contacts;
 using HubSpot.CRM.CrmOwners;
 using HubSpot.CRM.Deals;
+using HubSpot.CRM.Emails;
+using HubSpot.CRM.LineItems;
+using HubSpot.CRM.Meetings;
 using HubSpot.CRM.Notes;
+using HubSpot.CRM.Products;
 using HubSpot.CRM.Properties;
+using HubSpot.CRM.Quotes;
+using HubSpot.CRM.Tasks;
+using HubSpot.CRM.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HubSpot.Client.DependencyInjection;
@@ -49,6 +57,14 @@ public static class ServiceCollectionExtensions
         AddTypedClient<ICompaniesClient, CompaniesClient>();
         AddTypedClient<IDealsClient, DealsClient>();
         AddTypedClient<IAssociationsClient, AssociationsClient>();
+        AddTypedClient<ITicketsClient, TicketsClient>();
+        AddTypedClient<IProductsClient, ProductsClient>();
+        AddTypedClient<ILineItemsClient, LineItemsClient>();
+        AddTypedClient<IQuotesClient, QuotesClient>();
+        AddTypedClient<ICallsClient, CallsClient>();
+        AddTypedClient<IEmailsClient, EmailsClient>();
+        AddTypedClient<IMeetingsClient, MeetingsClient>();
+        AddTypedClient<ITasksClient, TasksClient>();
         AddTypedClient<ICrmOwnersClient, CrmOwnersClient>();
         AddTypedClient<IPropertiesClient, PropertiesClient>();
         AddTypedClient<IOauthClient, OauthClient>();
@@ -58,6 +74,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => new Client.CompaniesFacade(sp.GetRequiredService<ICompaniesClient>()));
         services.AddSingleton(sp => new Client.DealsFacade(sp.GetRequiredService<IDealsClient>()));
         services.AddSingleton(sp => new Client.AssociationsFacade(sp.GetRequiredService<IAssociationsClient>()));
+        services.AddSingleton(sp => new Client.TicketsFacade(sp.GetRequiredService<ITicketsClient>()));
+        services.AddSingleton(sp => new Client.ProductsFacade(sp.GetRequiredService<IProductsClient>()));
+        services.AddSingleton(sp => new Client.LineItemsFacade(sp.GetRequiredService<ILineItemsClient>()));
+        services.AddSingleton(sp => new Client.QuotesFacade(sp.GetRequiredService<IQuotesClient>()));
+        services.AddSingleton(sp => new Client.CallsFacade(sp.GetRequiredService<ICallsClient>()));
+        services.AddSingleton(sp => new Client.EmailsFacade(sp.GetRequiredService<IEmailsClient>()));
+        services.AddSingleton(sp => new Client.MeetingsFacade(sp.GetRequiredService<IMeetingsClient>()));
+        services.AddSingleton(sp => new Client.TasksFacade(sp.GetRequiredService<ITasksClient>()));
         services.AddSingleton<Client.HubSpotClient>();
 
         return services;

@@ -6,8 +6,8 @@ A typed .NET client for the HubSpot CRM API. The low-level HTTP clients are
 generated from HubSpot's public OpenAPI specs via [NSwag](https://github.com/RicoSuter/NSwag);
 `HubSpot.Client` wraps them with authentication, dependency injection, retry/
 resilience, cursor-based pagination, webhook signature validation, and a
-facade over the most commonly used clients (notes, contacts, companies,
-deals, associations).
+facade over 13 CRM objects (notes, contacts, companies, deals, associations,
+tickets, products, line items, quotes, calls, emails, meetings, tasks).
 
 ```
 HubSpot.sln
@@ -42,9 +42,10 @@ await foreach (var contact in hubSpot.Crm.Contacts.ListAllAsync())
     Console.WriteLine(contact.Id);
 ```
 
-`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations}` are full
-wrappers (cursor paging + a unified `HubSpotException`) that hide the
-generated `HubSpot.CRM.*` namespaces. `Crm.Owners`, `Crm.Properties`, and
+`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Tickets,
+Products,LineItems,Quotes,Calls,Emails,Meetings,Tasks}` are full wrappers
+(cursor paging + a unified `HubSpotException`) that hide the generated
+`HubSpot.CRM.*` namespaces. `Crm.Owners`, `Crm.Properties`, and
 `Oauth` are thin pass-throughs typed directly as the generated
 `ICrmOwnersClient`/`IPropertiesClient`/`IOauthClient` interfaces — using
 those three still means referencing their `HubSpot.CRM.CrmOwners` /

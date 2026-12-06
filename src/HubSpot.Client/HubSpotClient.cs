@@ -11,7 +11,10 @@ namespace HubSpot.Client;
 /// </summary>
 public sealed class HubSpotClient
 {
-    /// <summary>CRM data access (contacts, companies, deals, notes, associations, owners, properties).</summary>
+    /// <summary>
+    /// CRM data access (notes, contacts, companies, deals, associations, tickets,
+    /// products, line items, quotes, calls, emails, meetings, tasks, owners, properties).
+    /// </summary>
     public CrmFacade Crm { get; }
 
     /// <summary>OAuth token exchange/introspection — a bootstrap concern, not a CRM resource.</summary>
@@ -24,11 +27,22 @@ public sealed class HubSpotClient
         CompaniesFacade companies,
         DealsFacade deals,
         AssociationsFacade associations,
+        TicketsFacade tickets,
+        ProductsFacade products,
+        LineItemsFacade lineItems,
+        QuotesFacade quotes,
+        CallsFacade calls,
+        EmailsFacade emails,
+        MeetingsFacade meetings,
+        TasksFacade tasks,
         ICrmOwnersClient owners,
         IPropertiesClient properties,
         IOauthClient oauth)
     {
-        Crm = new CrmFacade(notes, contacts, companies, deals, associations, owners, properties);
+        Crm = new CrmFacade(
+            notes, contacts, companies, deals, associations,
+            tickets, products, lineItems, quotes, calls, emails, meetings, tasks,
+            owners, properties);
         Oauth = oauth;
     }
 }
