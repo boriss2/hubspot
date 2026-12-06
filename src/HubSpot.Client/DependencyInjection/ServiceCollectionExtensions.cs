@@ -5,14 +5,18 @@ using HubSpot.CRM.Calls;
 using HubSpot.CRM.Companies;
 using HubSpot.CRM.Contacts;
 using HubSpot.CRM.CrmOwners;
+using HubSpot.CRM.CustomObjects;
 using HubSpot.CRM.Deals;
 using HubSpot.CRM.Emails;
+using HubSpot.CRM.Leads;
 using HubSpot.CRM.LineItems;
 using HubSpot.CRM.Meetings;
 using HubSpot.CRM.Notes;
+using HubSpot.CRM.Pipelines;
 using HubSpot.CRM.Products;
 using HubSpot.CRM.Properties;
 using HubSpot.CRM.Quotes;
+using HubSpot.CRM.Schemas;
 using HubSpot.CRM.Tasks;
 using HubSpot.CRM.Tickets;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,8 +69,12 @@ public static class ServiceCollectionExtensions
         AddTypedClient<IEmailsClient, EmailsClient>();
         AddTypedClient<IMeetingsClient, MeetingsClient>();
         AddTypedClient<ITasksClient, TasksClient>();
+        AddTypedClient<ILeadsClient, LeadsClient>();
+        AddTypedClient<ICustomObjectsClient, CustomObjectsClient>();
         AddTypedClient<ICrmOwnersClient, CrmOwnersClient>();
         AddTypedClient<IPropertiesClient, PropertiesClient>();
+        AddTypedClient<IPipelinesClient, PipelinesClient>();
+        AddTypedClient<ISchemasClient, SchemasClient>();
         AddTypedClient<IOauthClient, OauthClient>();
 
         services.AddSingleton(sp => new Client.NotesFacade(sp.GetRequiredService<INotesClient>()));
@@ -82,6 +90,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(sp => new Client.EmailsFacade(sp.GetRequiredService<IEmailsClient>()));
         services.AddSingleton(sp => new Client.MeetingsFacade(sp.GetRequiredService<IMeetingsClient>()));
         services.AddSingleton(sp => new Client.TasksFacade(sp.GetRequiredService<ITasksClient>()));
+        services.AddSingleton(sp => new Client.LeadsFacade(sp.GetRequiredService<ILeadsClient>()));
+        services.AddSingleton(sp => new Client.RecordsFacade(sp.GetRequiredService<ICustomObjectsClient>()));
         services.AddSingleton<Client.HubSpotClient>();
 
         return services;

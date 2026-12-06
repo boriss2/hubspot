@@ -1,6 +1,8 @@
 using HubSpot.Auth.Oauth;
 using HubSpot.CRM.CrmOwners;
+using HubSpot.CRM.Pipelines;
 using HubSpot.CRM.Properties;
+using HubSpot.CRM.Schemas;
 
 namespace HubSpot.Client;
 
@@ -13,7 +15,8 @@ public sealed class HubSpotClient
 {
     /// <summary>
     /// CRM data access (notes, contacts, companies, deals, associations, tickets,
-    /// products, line items, quotes, calls, emails, meetings, tasks, owners, properties).
+    /// products, line items, quotes, calls, emails, meetings, tasks, leads, generic
+    /// records for custom objects, owners, properties, pipelines, schemas).
     /// </summary>
     public CrmFacade Crm { get; }
 
@@ -35,14 +38,18 @@ public sealed class HubSpotClient
         EmailsFacade emails,
         MeetingsFacade meetings,
         TasksFacade tasks,
+        LeadsFacade leads,
+        RecordsFacade records,
         ICrmOwnersClient owners,
         IPropertiesClient properties,
+        IPipelinesClient pipelines,
+        ISchemasClient schemas,
         IOauthClient oauth)
     {
         Crm = new CrmFacade(
             notes, contacts, companies, deals, associations,
-            tickets, products, lineItems, quotes, calls, emails, meetings, tasks,
-            owners, properties);
+            tickets, products, lineItems, quotes, calls, emails, meetings, tasks, leads, records,
+            owners, properties, pipelines, schemas);
         Oauth = oauth;
     }
 }

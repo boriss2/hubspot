@@ -6,8 +6,10 @@ A typed .NET client for the HubSpot CRM API. The low-level HTTP clients are
 generated from HubSpot's public OpenAPI specs via [NSwag](https://github.com/RicoSuter/NSwag);
 `HubSpot.Client` wraps them with authentication, dependency injection, retry/
 resilience, cursor-based pagination, webhook signature validation, and a
-facade over 13 CRM objects (notes, contacts, companies, deals, associations,
-tickets, products, line items, quotes, calls, emails, meetings, tasks).
+facade over 14 CRM objects (notes, contacts, companies, deals, associations,
+tickets, products, line items, quotes, calls, emails, meetings, tasks, leads)
+plus generic records for custom object types, and thin pass-throughs for
+owners, properties, pipelines, and schemas.
 
 ```
 HubSpot.sln
@@ -43,14 +45,15 @@ await foreach (var contact in hubSpot.Crm.Contacts.ListAllAsync())
 ```
 
 `HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Tickets,
-Products,LineItems,Quotes,Calls,Emails,Meetings,Tasks}` are full wrappers
-(cursor paging + a unified `HubSpotException`) that hide the generated
-`HubSpot.CRM.*` namespaces. `Crm.Owners`, `Crm.Properties`, and
-`Oauth` are thin pass-throughs typed directly as the generated
-`ICrmOwnersClient`/`IPropertiesClient`/`IOauthClient` interfaces — using
-those three still means referencing their `HubSpot.CRM.CrmOwners` /
-`HubSpot.CRM.Properties` / `HubSpot.Auth.Oauth` namespaces for types like
-their request/response DTOs or `ApiException`.
+Products,LineItems,Quotes,Calls,Emails,Meetings,Tasks,Leads,Records}` are full
+wrappers (cursor paging + a unified `HubSpotException`) that hide the generated
+`HubSpot.CRM.*` namespaces — `Records` is the generic one: it takes an
+`objectType` parameter at call time instead of baking a fixed type into the
+endpoint, which is how you work with custom object records. `Crm.Owners`,
+`Crm.Properties`, `Crm.Pipelines`, `Crm.Schemas`, and `Oauth` are thin
+pass-throughs typed directly as the generated interfaces — using those still
+means referencing their own `HubSpot.CRM.*`/`HubSpot.Auth.Oauth` namespaces
+for types like their request/response DTOs or `ApiException`.
 
 ## Integration tests
 

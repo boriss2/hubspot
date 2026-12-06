@@ -9,7 +9,7 @@ A .NET solution providing a typed HubSpot CRM API client. The low-level HTTP cli
 ## Commands
 
 ```bash
-# Regenerate the NSwag clients (downloads fresh specs, regenerates all 16)
+# Regenerate the NSwag clients (downloads fresh specs, regenerates all 20)
 ./gen-hubspot.sh
 # Regenerate against a specific catalog file or API version
 VERSION=2026-09 ./gen-hubspot.sh apispecs.json
@@ -51,7 +51,8 @@ samples/HubSpot.Sample/           console app; lists first 10 contacts using HUB
 
 1. **`apispecs.json`** — a snapshot of HubSpot's full API catalog (`results[]`, each with a `name`, `group`, and `versions[]`, each carrying an `openApi` URL). Re-fetch manually to pick up new/renamed HubSpot APIs; the script doesn't refresh it itself.
 2. For each API listed in the `WANT` array, downloads the spec into `Specs/<Group>.<Name>.json`, **sanitizes `operationId`** (see below), then runs `nswag openapi2csclient` to emit `src/HubSpot.Client/Generated/<Group>.<Name>.cs`.
-3. Currently generates 16 clients: `Notes`, `Contacts`, `Companies`, `Deals`, `Associations`, `Crm Owners` (→ `CrmOwners`), `Properties`, `Tickets`, `Products`, `Line Items` (→ `LineItems`), `Quotes`, `Calls`, `Emails`, `Meetings`, `Tasks` (all group `CRM`), and `Oauth` (group `Auth`). The catalog select is scoped to `group == "CRM" or group == "Auth"` — several names in `WANT` (e.g. `Meetings`) also exist under other groups (`Scheduler`), and without the group guard the jq select would match both.
+3. Currently generates 20 clients: `Notes`, `Contacts`, `Companies`, `Deals`, `Associations`, `Crm Owners` (→ `CrmOwners`), `Properties`, `Tickets`, `Products`, `Line Items` (→ `LineItems`), `Quotes`, `Calls`, `Emails`, `Meetings`, `Tasks`, `Leads`, `Pipelines`, `Custom Objects` (→ `CustomObjects`), `Schemas` (all group `CRM`), and `Oauth` (group `Auth`). The catalog select is scoped to `group == "CRM" or group == "Auth"` — several names in `WANT` (e.g. `Meetings`) also exist under other groups (`Scheduler`), and without the group guard the jq select would match both.
+5. **Not generated**: `Record Objects` (the newer generic-records API) only has a `2027-03-beta` catalog version, no stable `2026-03` entry — adding it to `WANT` with the default `VERSION` silently produces nothing (the jq select's `.version == $v` filter just finds no match). `Custom Objects` already covers the same generic-records use case at the stable version, so this wasn't pursued further.
 4. **`Generated/`** is pure build output under `src/HubSpot.Client/` — never hand-edit it. If a generated file won't compile, fix the NSwag flags (or the spec-preprocessing `jq` step) in `gen-hubspot.sh` and regenerate.
 
 ### Two non-obvious fixes already baked into the script — don't regress them
@@ -70,7 +71,7 @@ samples/HubSpot.Sample/           console app; lists first 10 contacts using HUB
 
 ## Facade shape
 
-`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Tickets,Products,LineItems,Quotes,Calls,Emails,Meetings,Tasks}` are "thick" wrappers (cursor paging via `AsyncPager` + exception translation — all 13 share the identical `Get..._getPageAsync(after, archived, associations, limit, properties, propertiesWithHistory, ct)` → `CollectionResponseSimplePublicObjectWithAssociationsForwardPaging` shape); `.Crm.Owners`/`.Crm.Properties` are thin pass-throughs to the generated interface (no pagination need for Properties, not worth a bespoke wrapper for Owners' one paginated method). `HubSpotClient.Oauth` is top-level, not nested under `.Crm` — it's a bootstrap concern, not a CRM resource.
+`HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Tickets,Products,LineItems,Quotes,Calls,Emails,Meetings,Tasks,Leads}` are "thick" wrappers (cursor paging via `AsyncPager` + exception translation — all 14 share the identical `Get..._getPageAsync(after, archived, associations, limit, properties, propertiesWithHistory, ct)` → `CollectionResponseSimplePublicObjectWithAssociationsForwardPaging` shape). `.Crm.Records` is also "thick" (same shape) but generic: it wraps `ICustomObjectsClient`, whose `getPageAsync` takes `objectType` as a runtime parameter instead of a fixed type baked into the endpoint — this is how custom object records (no dedicated generated client of their own) get accessed. `.Crm.Owners`/`.Crm.Properties`/`.Crm.Pipelines`/`.Crm.Schemas` are thin pass-throughs to the generated interface — none of the four are cursor-paginated (Pipelines is scoped per object type, e.g. `Get_..._getAllAsync("deals")`; Schemas lists all custom object type definitions at once; both return a small non-paged list). `HubSpotClient.Oauth` is top-level, not nested under `.Crm` — it's a bootstrap concern, not a CRM resource.
 
 ## Adding a new HubSpot API to the pipeline
 

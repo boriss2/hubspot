@@ -30,7 +30,7 @@ See `samples/HubSpot.Sample` in the repository for a complete runnable example.
 ## Facade
 
 `HubSpotClient.Crm.{Notes,Contacts,Companies,Deals,Associations,Tickets,Products,
-LineItems,Quotes,Calls,Emails,Meetings,Tasks,Owners,Properties}` and
-`HubSpotClient.Oauth` expose everything — the underlying generated clients live
+LineItems,Quotes,Calls,Emails,Meetings,Tasks,Leads,Records,Owners,Properties,
+Pipelines,Schemas}` and `HubSpotClient.Oauth` expose everything — the underlying generated clients live
 in separate namespaces per API group (`HubSpot.CRM.Notes`, `HubSpot.CRM.Contacts`,
 etc.) that most consumers should never need to reference directly.

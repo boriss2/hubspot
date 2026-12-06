@@ -1,5 +1,7 @@
 using HubSpot.CRM.CrmOwners;
+using HubSpot.CRM.Pipelines;
 using HubSpot.CRM.Properties;
+using HubSpot.CRM.Schemas;
 
 namespace HubSpot.Client;
 
@@ -7,11 +9,14 @@ namespace HubSpot.Client;
 /// CRM object access. <see cref="Notes"/>/<see cref="Contacts"/>/<see cref="Companies"/>/
 /// <see cref="Deals"/>/<see cref="Associations"/>/<see cref="Tickets"/>/<see cref="Products"/>/
 /// <see cref="LineItems"/>/<see cref="Quotes"/>/<see cref="Calls"/>/<see cref="Emails"/>/
-/// <see cref="Meetings"/>/<see cref="Tasks"/> are "thick" wrappers adding cursor paging
-/// and <see cref="HubSpotException"/> translation; <see cref="Owners"/> and
-/// <see cref="Properties"/> are thin pass-throughs to the generated client, since
-/// Properties has no pagination and Owners' one paginated method doesn't warrant a
-/// bespoke wrapper.
+/// <see cref="Meetings"/>/<see cref="Tasks"/>/<see cref="Leads"/>/<see cref="Records"/> are
+/// "thick" wrappers adding cursor paging and <see cref="HubSpotException"/> translation —
+/// <see cref="Records"/> is the odd one out: it's generic over <c>objectType</c> at call
+/// time (not a fixed type baked into the endpoint), so it's how you work with custom
+/// object records, which have no dedicated generated client of their own.
+/// <see cref="Owners"/>, <see cref="Properties"/>, <see cref="Pipelines"/>, and
+/// <see cref="Schemas"/> are thin pass-throughs to the generated client — none of the
+/// four are cursor-paginated.
 /// </summary>
 public sealed class CrmFacade
 {
@@ -54,11 +59,23 @@ public sealed class CrmFacade
     /// <summary>Task access with cursor paging.</summary>
     public TasksFacade Tasks { get; }
 
+    /// <summary>Lead access with cursor paging.</summary>
+    public LeadsFacade Leads { get; }
+
+    /// <summary>Generic record access for any object type (including custom objects), with cursor paging.</summary>
+    public RecordsFacade Records { get; }
+
     /// <summary>Owner access (thin pass-through — no bespoke wrapper needed).</summary>
     public ICrmOwnersClient Owners { get; }
 
     /// <summary>Property definition access (thin pass-through — not paginated).</summary>
     public IPropertiesClient Properties { get; }
+
+    /// <summary>Pipeline access, scoped per object type (thin pass-through — not paginated).</summary>
+    public IPipelinesClient Pipelines { get; }
+
+    /// <summary>Custom object schema (type definition) access (thin pass-through — not paginated).</summary>
+    public ISchemasClient Schemas { get; }
 
     internal CrmFacade(
         NotesFacade notes,
@@ -74,8 +91,12 @@ public sealed class CrmFacade
         EmailsFacade emails,
         MeetingsFacade meetings,
         TasksFacade tasks,
+        LeadsFacade leads,
+        RecordsFacade records,
         ICrmOwnersClient owners,
-        IPropertiesClient properties)
+        IPropertiesClient properties,
+        IPipelinesClient pipelines,
+        ISchemasClient schemas)
     {
         Notes = notes;
         Contacts = contacts;
@@ -90,7 +111,11 @@ public sealed class CrmFacade
         Emails = emails;
         Meetings = meetings;
         Tasks = tasks;
+        Leads = leads;
+        Records = records;
         Owners = owners;
         Properties = properties;
+        Pipelines = pipelines;
+        Schemas = schemas;
     }
 }

@@ -3,7 +3,7 @@ set -euo pipefail
 
 CATALOG="${1:-apispecs.json}"
 VERSION="${VERSION:-2026-03}"   # or 2026-09, or 3
-WANT='["Notes","Contacts","Companies","Deals","Associations","Crm Owners","Properties","Oauth","Tickets","Products","Line Items","Quotes","Calls","Emails","Meetings","Tasks"]'
+WANT='["Notes","Contacts","Companies","Deals","Associations","Crm Owners","Properties","Oauth","Tickets","Products","Line Items","Quotes","Calls","Emails","Meetings","Tasks","Leads","Pipelines","Custom Objects","Schemas"]'
 
 mkdir -p Specs src/HubSpot.Client/Generated
 
