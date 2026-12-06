@@ -62,8 +62,19 @@ account — point it at a free [HubSpot developer test
 account](https://developers.hubspot.com), never production data:
 
 ```bash
-HUBSPOT_TOKEN=<a-private-app-token> dotnet test tests/HubSpot.Client.IntegrationTests
+HUBSPOT_TOKEN=<a-service-key-or-private-app-token> dotnet test tests/HubSpot.Client.IntegrationTests
 ```
+
+The token needs these scopes to pass the whole suite:
+
+- `crm.objects.{contacts,companies,deals}.{read,write}`
+- `crm.objects.owners.read`
+- `crm.schemas.contacts.{read,write}`
+- `crm.objects.{tickets,products,line_items,quotes,leads}.{read,write}`
+- `crm.schemas.custom.read` (schemas)
+- `sales-email-read` (emails)
+
+The seeded-record tests create and then archive records in the account.
 
 Every test calls `Skip.IfNot(HasToken, ...)` first, so without `HUBSPOT_TOKEN`
 set the whole suite reports as **skipped**, not failed — it's always safe to

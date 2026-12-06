@@ -41,41 +41,32 @@ Appointments, Listings, Partner Clients/Services, Deal Splits, Forecasts,
 Goal Targets, Imports/Exports, Timeline, Users, Lists, Data Quality,
 Property Validations — none of these have been requested or investigated).
 
-## Immediate next step: test-account scopes
+## Test-account token and scopes
 
-The HubSpot developer test account's private-app token is missing scopes
-for several newer additions. Live integration tests currently fail with
-clean `HubSpotException` 403s (not crashes) for:
+The test token is the **service key** `HubSpotClienttesting` in the
+"HubSpot.Client testing" account, under **Development → Keys → Service Keys**
+(not Private Apps). It is stored locally at `~/.hubspot_token`.
 
-- `crm.objects.tickets.read`
-- `crm.objects.products.read`
-- `crm.objects.line_items.read`
-- `crm.objects.quotes.read`
-- `crm.objects.emails.read`
-- `crm.objects.leads.read`
-- whatever scope covers `Schemas` (custom object type definitions — likely `crm.schemas.custom.read` or similar, not yet confirmed)
+All 29 integration tests passed live on 2026-12-06 with these scopes:
 
-Add these in the test account: **Settings → Integrations → Private Apps →
-your app → Scopes**, then re-run:
+- `crm.objects.{contacts,companies,deals}.{read,write}`
+- `crm.objects.owners.read`
+- `crm.schemas.contacts.{read,write}`
+- `crm.objects.{tickets,products,line_items,quotes,leads}.{read,write}`
+- `crm.schemas.custom.read` (Schemas)
+- `sales-email-read` (Emails)
 
-```bash
-HUBSPOT_TOKEN=$(cat ~/.hubspot_token) dotnet test tests/HubSpot.Client.IntegrationTests
-```
+`SeededRecordIntegrationTests` creates a record for each of tickets, products,
+line items, quotes, calls, emails, meetings, tasks and leads, reads it back
+through the facade, asserts on a property, then archives it. The older
+`ListAllAsync_DoesNotThrow` smoke tests remain.
 
-Everything else (Calls, Meetings, Tasks, Pipelines, Records, Associations,
-Contacts, Companies, Deals, Owners, Properties) already passes live.
-
-Note: the private-app token itself was pasted into the chat transcript at
-one point during setup — it's stored locally at `~/.hubspot_token` (not in
-the repo, gitignored via the usual rules), but consider rotating it from
-the Private Apps page ("Rotate" button) since it's not a secret-safe
-channel.
+HubSpot requires 2FA on this account from 2027-01-05.
 
 ## Known gaps / judgment calls made this session
 
-1. **No test for the `Schemas` scope requirement** — found live, not yet
-   root-caused to an exact scope name. Whoever adds the scope should note
-   which one actually fixed it, for future reference.
+1. **Scope names don't always follow the object name**: Emails needs
+   `sales-email-read`, and Schemas needs `crm.schemas.custom.read`.
 2. **Facade asymmetry is intentional, not an oversight**: `Owners`/
    `Properties`/`Pipelines`/`Schemas` are thin pass-throughs (no `ListAllAsync`
    wrapper) because none are cursor-paginated and/or didn't seem to warrant
@@ -119,8 +110,8 @@ HUBSPOT_TOKEN=$(cat ~/.hubspot_token) dotnet run --project samples/HubSpot.Sampl
 
 ## Suggested next steps (not started)
 
-1. Add the missing Private App scopes (see above) and confirm all 20
-   integration tests go green.
+1. Extend seeded-record tests to custom objects and schemas (needs a custom
+   object type in the test account and `crm.schemas.custom.write` to create one).
 2. Pick the next batch of CRM APIs to cover, if continuing to expand
    coverage — Carts/Orders/Invoices (commerce) or Imports/Exports would be
    reasonable next candidates depending on what the consuming application

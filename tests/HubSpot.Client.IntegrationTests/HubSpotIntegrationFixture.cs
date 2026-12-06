@@ -18,6 +18,9 @@ public sealed class HubSpotIntegrationFixture : IDisposable
     public bool HasToken { get; }
     public HubSpotClient? Client { get; }
 
+    /// <summary>Resolves a service, e.g. a generated client for seeding records the facade cannot create.</summary>
+    public T GetService<T>() where T : notnull => _provider!.GetRequiredService<T>();
+
     public HubSpotIntegrationFixture()
     {
         var token = Environment.GetEnvironmentVariable("HUBSPOT_TOKEN");
